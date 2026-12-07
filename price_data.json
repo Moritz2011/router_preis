@@ -216,6 +216,13 @@
       "price": 249.99,
       "compare_at_price": null,
       "available": true
+    },
+    {
+      "date": "2026-12-07",
+      "timestamp": "2026-12-07T21:48:40+01:00",
+      "price": 219.99,
+      "compare_at_price": 249.99,
+      "available": true
     }
   ],
   "archives": [
