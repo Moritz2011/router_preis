@@ -1,6 +1,6 @@
 # Projektübergabe: FRITZ!Box-Preistracking
 
-**Dokumentationsstand: 24. November 2026 · Zeitzone: Europe/Berlin**
+**Dokumentationsstand: 13. Dezember 2026 · Zeitzone: Europe/Berlin**
 
 Diese Datei dient als anbieterunabhängige Wissensübergabe für Menschen und KI-Coding-Assistenten, beispielsweise Codex oder Google Antigravity. Sie verbindet überprüften Quellcode, Git-Historie, aktuelle GitHub-Betriebsdaten und den tatsächlich zugänglichen Gesprächsverlauf. Sie ist keine neue Produktspezifikation und keine Aufforderung, sämtliche erwähnten Wartungsmöglichkeiten sofort umzusetzen.
 
@@ -37,11 +37,11 @@ Zugänglich ist der in dieser Unterhaltung sichtbare Projektverlauf von der erst
 | Öffentliches Repository | [Moritz2011/router_preis](https://github.com/Moritz2011/router_preis) |
 | Website | [moritz2011.github.io/router_preis](https://moritz2011.github.io/router_preis/) |
 | Branch / Remote | Lokal `main`; `origin` verweist per SSH auf dieses Repository. |
-| Lokaler HEAD | `08fa6a2551f520cfd4e322cbf58d80e2f2179903` – `Preisupdate 2026-11-24` (synchronisiert per Fast-Forward-Merge vor dem Pages-Fix) |
-| Online-HEAD, lesend geprüft | `08fa6a2551f520cfd4e322cbf58d80e2f2179903` – `Preisupdate 2026-11-24` |
-| Unterschied online zu lokal | Synchron vor Commit des Pages-Workflow-Fixes. |
-| Lokale aktive Historie | 19 Tagesmessungen vom 06.–24.11.2026. Letzte Messung: 24.11.2026, 19:55:13 Uhr MEZ, 214,99 EUR (statt 254,99 EUR), verfügbar. |
-| Online aktive Historie | 19 Tagesmessungen vom 06.–24.11.2026. Letzte Messung: 24.11.2026, 19:55:13 Uhr MEZ, 214,99 EUR (statt 254,99 EUR), verfügbar. |
+| Lokaler HEAD | `dacbc1a26f28f40bc2c4e794857b7e25f4ed419b` – `Preisupdate 2026-12-12` (synchronisiert per Fast-Forward-Merge vor dem HTTP/2-Fix) |
+| Online-HEAD, lesend geprüft | `dacbc1a26f28f40bc2c4e794857b7e25f4ed419b` – `Preisupdate 2026-12-12` |
+| Unterschied online zu lokal | Synchron vor Commit der Umstellung auf `httpx[http2]`. |
+| Lokale aktive Historie | 35 Tagesmessungen vom 06.11.–12.12.2026. Letzte Messung vor Fix: 12.12.2026, 01:33:44 Uhr MEZ, 219,99 EUR (statt 249,99 EUR), verfügbar. |
+| Online aktive Historie | 35 Tagesmessungen vom 06.11.–12.12.2026. Letzte Messung vor Fix: 12.12.2026, 01:33:44 Uhr MEZ, 219,99 EUR (statt 249,99 EUR), verfügbar. |
 | Archiv, lokal und online | 5530 Fiber: 77 Messungen vom 21.08.–05.11.2026; Produktdaten und sämtliche Messwerte bei der Übergabe auf Gleichheit geprüft. Tiefstpreis 169,99 EUR, Höchst-/letzter Preis 199,99 EUR; letzter Lieferstatus nicht verfügbar. |
 | Arbeitsverzeichnis vor Übergabe | Sauber; keine bestehenden uncommitteten Änderungen. `PROJECT_HANDOVER.md` existierte noch nicht. |
 | Offene GitHub-Issues | Die lesend abgefragte Liste offener Issues war leer. |
@@ -98,7 +98,7 @@ Der vereinbarte Funktionsumfang ist implementiert und produktiv. Die jüngsten �
 | Bereich | Umsetzung |
 | --- | --- |
 | Abruf und Verarbeitung | Python; in GitHub Actions Python 3.12. |
-| Python-Abhängigkeit | `requests==2.32.5` in `requirements.txt`; weitere direkte Pakete sind nicht eingetragen. Transitive Abhängigkeiten sind nicht vollständig gelockt. |
+| Python-Abhängigkeit | `httpx[http2]==0.28.1` in `requirements.txt` (ersetzt seit 13.12.2026 `requests==2.32.5`, um HTTP/2 zu unterstützen); weitere direkte Pakete sind nicht eingetragen. Transitive Abhängigkeiten sind nicht vollständig gelockt. |
 | Standardbibliothek | Unter anderem `json`, `datetime`, `zoneinfo`, `html.parser`, `html`, `subprocess`, `tempfile`, `unittest`. |
 | Frontend | Statisches HTML mit eingebettetem CSS und JavaScript; das Template liegt in `crawler.py`. |
 | Diagramme | Chart.js 4.4.7, geladen von jsDelivr. Kein npm-Projekt, kein Bundler, kein Frontend-Build. |
@@ -117,7 +117,7 @@ Die Batch-Verarbeitung ist das funktionale „Backend“. Ein Python-Prozess lä
 ├── publish_prices.py             # Zusammenführen und konfliktfestes Veröffentlichen
 ├── price_data.json               # Dauerhafte aktive Historie und Archive; versioniert
 ├── index.html                    # Generierte Website; ebenfalls versioniert
-├── requirements.txt              # requests-Pin
+├── requirements.txt              # httpx[http2]-Pin
 ├── README.md                     # Kurzanleitung für Betrieb und Datenformat
 ├── PROJECT_HANDOVER.md           # Diese ausführliche Übergabe
 ├── .gitignore
@@ -126,7 +126,7 @@ Die Batch-Verarbeitung ist das funktionale „Backend“. Ein Python-Prozess lä
 │       ├── price-crawler.yml     # Tests → Abruf → Bot-Commit
 │       └── pages.yml             # HTML-Artefakt → GitHub Pages
 └── tests/
-    ├── test_crawler.py            # 13 Parser-, Daten-, Archiv- und Rate-Limit-Tests
+    ├── test_crawler.py            # 15 Parser-, Daten-, Archiv-, HTTP/2- und Rate-Limit-Tests
     └── test_publish_prices.py     # 7 Tests mit temporären echten Git-Repositories
 ```
 
@@ -296,7 +296,8 @@ Die Seite verwendet Systemschriften, blau/cyanfarbenen Header, helle Karten und 
 | 06.11.2026 | `6351c5f` – erste neue Messung | Lokaler Basisstand dieser Übergabe nach erfolgreicher Migration und erfolgreichem Pages-Lauf. |
 | Bis 14.11.2026 | Weitere Bot-Commits online | Nur Messwerte und generiertes HTML fortgeschrieben, kein neuer Quellcode seit der Umstellung. |
 | 14.11.2026 | `362aa33` – `PROJECT_HANDOVER.md` | Zentrale Übergabe- und Wissensdokumentation ins Repository aufgenommen. |
-| 24.11.2026 | Pages-Workflow in `build` + `deploy` getrennt | `deploy-pages@v5` fand unmittelbar nach `upload-pages-artifact@v5` im selben Job das soeben hochgeladene Artefakt `github-pages-1` nicht (Eventual-Consistency-Race-Condition). Trennung in zwei Jobs (`needs: build`) plus Weitergabe des Artefaktnamens über Job-Output. |
+| 24.11.2026 | `9ce76d1` – Pages-Workflow in `build` + `deploy` getrennt | `deploy-pages@v5` fand unmittelbar nach `upload-pages-artifact@v5` im selben Job das soeben hochgeladene Artefakt `github-pages-1` nicht (Eventual-Consistency-Race-Condition). Trennung in zwei Jobs (`needs: build`) plus Weitergabe des Artefaktnamens über Job-Output. |
+| 13.12.2026 | Wechsel von `requests` auf `httpx[http2]==0.28.1` | Geplanter Crawler-Lauf vom 13.12. brach nach 60 s ab. Verifiziert: `fritz.com` (Shopify/Cloudflare) lehnt HTTP/1.1-Anfragen mit `429 Too Many Requests` (`Retry-After: 60`) ab, beantwortet HTTP/2 + TLS 1.3 jedoch mit `200 OK`. `requests` spricht nur HTTP/1.1. |
 
 ### D.2 Gültige Entscheidungen und verworfene beziehungsweise korrigierte Ansätze
 
@@ -318,7 +319,8 @@ Die Seite verwendet Systemschriften, blau/cyanfarbenen Header, helle Karten und 
 | Kein 15-Minuten-Deploy-Timeout | Der konkrete Versuch wurde vom Dienst auf `600000` ms gekürzt. | Keine Behauptung, der 20-Minuten-Jobtimeout erhöhe das interne Deployment-Limit. Aktueller Workflow setzt keinen eigenen Deploy-Timeout. |
 | 5530-Historie bleibt getrennt | Expliziter Nutzerwunsch beim Modellwechsel. | Alte Messungen nicht löschen, umbenennen, mit der 5630 vermischen oder durch neue Abfragen verlängern. |
 | Berliner Zeitzone direkt konfigurieren | Bei der Einrichtung wurde die Unterstützung von `timezone: Europe/Berlin` geprüft. Die früh erwogene feste UTC-Umrechnung wurde ersetzt. | Sommer-/Winterzeit nicht durch manuell wechselnde UTC-Crons nachbilden, solange diese GitHub-Funktion genutzt wird. |
-| Begrenzte Wiederholung bei HTTP 429 | Am 06.11. lehnten lokale Python-Requests Anfragen mit `Retry-After: 60` ab, obwohl ein separater Abruf funktioniert hatte. Der GitHub-Lauf war später erfolgreich. | Rate-Limits respektieren; kein sofortiger Fallback, keine unendliche Retry-Schleife. Ein verbindlicher Nachweis der Ursache des lokalen 429 fehlt. |
+| Begrenzte Wiederholung bei HTTP 429 | Am 06.11. lehnten lokale Python-Requests Anfragen mit `Retry-After: 60` ab, obwohl ein separater Abruf funktioniert hatte. Am 13.12. wurde die Ursache nachgewiesen: Das lokale macOS-Python 3.9.6 nutzt LibreSSL 2.8.3 ohne TLS 1.3 (`ssl.HAS_TLSv1_3 == False`), was der Shop mit 429 ablehnt. | Rate-Limits respektieren; kein sofortiger Fallback, keine unendliche Retry-Schleife. Für echte Live-Abrufe ist eine Umgebung mit TLS 1.3 + HTTP/2 nötig (wie Python 3.12 mit OpenSSL 3 in GitHub Actions). |
+| `httpx[http2]` statt `requests` | Am 13.12.2026 lehnte `fritz.com` HTTP/1.1-Anfragen (`curl --http1.1` und `requests`) reproduzierbar mit `HTTP 429` (`Retry-After: 60`) ab, während `HTTP/2` + TLS 1.3 sofort `200 OK` lieferte. | `httpx.Client(http2=True, follow_redirects=True)` in `crawler.py` beibehalten; nicht auf einen reinen HTTP/1.1-Client zurückwechseln. |
 
 Nicht jede implementierte Lösung war eine ausführlich diskutierte Alternativenentscheidung. Insbesondere wurden kein Datenbankwechsel, keine Browser-Framework-Migration und keine Preisalarm-Architektur als verbindlicher Plan beschlossen.
 
@@ -372,6 +374,8 @@ Es gibt keine vereinbarten Millisekunden-Ziele, Verfügbarkeits-SLAs oder Lastan
 
 **`No artifacts named "github-pages-1" were found`, 24.11.2026 – bestätigt und behoben.** Im [Pages-Lauf 45464693617](https://github.com/Moritz2011/router_preis/actions/runs/45464693617) war der Upload-Schritt erfolgreich (`18:55:32Z`) und das Artefakt `github-pages-1` (3976 Bytes, ID `14953262716`) anschließend auch regulär in der GitHub-API vorhanden. Da `actions/deploy-pages@v5` jedoch im selben Job noch innerhalb derselben Sekunde (`18:55:32Z`) startete, griff eine Eventual-Consistency-Race-Condition der GitHub-Artifacts-API (`Fetching artifact metadata failed`). Lösung: Pages-Workflow nach dem offiziellen GitHub-Muster in zwei Jobs (`build` und `deploy` mit `needs: build`) aufgeteilt und den versuchsabhängigen Artefaktnamen als Job-Output (`needs.build.outputs.artifact_name`) weitergereicht.
 
+**HTTP-429-Abbruch durch HTTP/1.1-Blockade des Shops, 13.12.2026 – bestätigt und behoben.** Im [Crawler-Lauf 49038427835](https://github.com/Moritz2011/router_preis/actions/runs/49038427835) liefen alle Tests durch, Schritt `Preis abrufen` brach jedoch nach exakt 60 Sekunden (`23:09:20Z` → `23:10:20Z`) ab. Direkte Gegenprobe zeigte: `fritz.com` lehnt HTTP/1.1-Requests (`curl --http1.1` sowie `requests`) mit `HTTP/1.1 429 Too Many Requests` (`Retry-After: 60`) ab, beantwortet HTTP/2 + TLS 1.3 (`curl --http2`) dagegen sofort mit `HTTP/2 200`. Lösung: Umstellung des HTTP-Clients von `requests` (nur HTTP/1.1) auf `httpx[http2]==0.28.1` (`http2=True, follow_redirects=True`).
+
 ### F.2 Aktuell bestätigte Wartungspunkte
 
 | Punkt | Evidenz und Auswirkung |
@@ -379,7 +383,7 @@ Es gibt keine vereinbarten Millisekunden-Ziele, Verfügbarkeits-SLAs oder Lastan
 | Lokale Kopie synchronisiert | Der lokale Stand wurde am 14.11.2026 per Fast-Forward-Merge mit den 9 neueren Bot-Commits von `origin/main` synchronisiert. |
 | Node-20-Warnung im Crawler-Workflow | Auch im Crawler-Log vom 14.11.2026 vorhanden: `actions/checkout@v4` und `actions/setup-python@v5` zielen auf Node 20 und werden von GitHub mit Node 24 ausgeführt. Lauf erfolgreich. Pages-Actions haben diese Warnung im zuletzt geprüften Log nicht. |
 | Tatsächlicher Lauf später als konfigurierter Zeitplan | Konfiguriert sind 08:15 Uhr Europe/Berlin. Der Lauf vom 14.11. wurde laut GitHub erst 14:11:53 UTC angelegt, also 15:11:53 Uhr MEZ. Auch die abgefragten Tage davor liegen später. Die genaue Ursache wurde hier nicht untersucht; nicht einfach als UTC-Umrechnungsfehler oder defekten Cron behaupten. |
-| Lokales macOS-Python ist alt | Hier Python 3.9.6, `requests` 2.32.5, LibreSSL 2.8.3. Beim Import erscheint `urllib3`-`NotOpenSSLWarning`. Die 13 ausgeführten Unit-Tests sind trotzdem erfolgreich. Empfohlene Entwicklungsreferenz ist die CI mit Python 3.12. |
+| Lokales macOS-Python hat kein TLS 1.3 | Hier System-Python 3.9.6 mit LibreSSL 2.8.3 (`ssl.HAS_TLSv1_3 == False`). Alle 22 Unit-/Integrationstests laufen in `.venv` ohne Warnung erfolgreich, aber Live-Abrufe gegen `fritz.com` erhalten unter LibreSSL 2.8.3 mangels TLS 1.3 weiterhin HTTP 429. Empfohlene Laufzeitreferenz ist die CI (Python 3.12 mit OpenSSL 3 / TLS 1.3) oder lokal ein aktuelles Python mit OpenSSL 3. |
 
 ### F.3 Aus dem Code erkennbare Grenzen – nicht als aktuelle Ausfälle missverstehen
 
@@ -390,7 +394,7 @@ Es gibt keine vereinbarten Millisekunden-Ziele, Verfügbarkeits-SLAs oder Lastan
 5. **Plattformabhängige Aktualisierung.** Erfolgreicher Crawl bedeutet noch nicht erfolgreiches Deployment. Bei Pages-Fehlern bleibt die zuletzt veröffentlichte Seite sichtbar. Es gibt keinen eigenen Alarmkanal und keine unbegrenzte automatische Wiederholung eines fehlgeschlagenen Pages-Laufs.
 6. **Externe Diagrammbibliothek.** Ist jsDelivr/Chart.js nicht erreichbar, fehlen Charts; die statischen Preise und das Archiv als HTML bleiben vorhanden. Es gibt keinen eingebauten lokalen Chart.js-Fallback und keine browserbasierte CI-Prüfung.
 7. **Publisher ist kein allgemeiner Importer.** Er veröffentlicht nur den neuesten lokalen Kalendertag und übernimmt entfernte Metadaten/Archive. Mehrere rückwirkende Tageskorrekturen oder neue Metadaten benötigen eine bewusst entworfene Änderung.
-8. **Abhängigkeiten und Actions nicht vollständig unveränderlich gepinnt.** `requests` ist direkt gepinnt, transitive Pakete nicht; eigene Workflows referenzieren Action-Major-Tags. Es existiert kein umfassender Lockfile-/Updateprozess.
+8. **Abhängigkeiten und Actions nicht vollständig unveränderlich gepinnt.** `httpx[http2]` ist direkt gepinnt, transitive Pakete nicht; eigene Workflows referenzieren Action-Major-Tags. Es existiert kein umfassender Lockfile-/Updateprozess.
 9. **Lokale Git-Dateisystembesonderheit aus dem Gespräch.** Beim Synchronisieren trat an diesem Arbeitsplatz `.git/FETCH_HEAD: Invalid argument` auf; in der eingeschränkten Umgebung außerdem Schreibberechtigungsfehler. `git fetch --no-write-fetch-head origin main` plus Fast-forward-Merge funktionierte damals. Daraus folgt kein bestätigter Fehler von `fetch_main()` auf den Linux-CI-Runnern. Nicht ungeprüft die CI für ein lokales Mount-/Berechtigungsproblem umbauen.
 
 Es wurden keine `TODO`, `FIXME`, `NotImplemented`-Platzhalter oder halbfertigen Feature-Stubs in den untersuchten Projektdateien gefunden. Das ersetzt keine vollständige formale Fehlerfreiheit.
@@ -544,9 +548,9 @@ Datei: `.github/workflows/pages.yml`; Name `Preis-Dashboard veröffentlichen`; J
 
 ### J.1 Vorhandene Tests
 
-Es gibt **20 Tests**, verteilt auf zwei Dateien. Es wird kein numerischer Coverage-Prozentsatz behauptet; es gibt keine Coverage-Konfiguration und es wurde kein Coverage-Werkzeug installiert.
+Es gibt **22 Tests**, verteilt auf zwei Dateien. Es wird kein numerischer Coverage-Prozentsatz behauptet; es gibt keine Coverage-Konfiguration und es wurde kein Coverage-Werkzeug installiert.
 
-`tests/test_crawler.py` – 13 Tests:
+`tests/test_crawler.py` – 15 Tests:
 
 | Test | Gesicherte Eigenschaft |
 | --- | --- |
@@ -558,6 +562,8 @@ Es gibt **20 Tests**, verteilt auf zwei Dateien. Es wird kein numerischer Covera
 | `test_migration_keeps_all_legacy_records_and_is_idempotent` | Legacy-Daten bleiben erhalten; Migration ist wiederholbar und verändert die Eingabe nicht. |
 | `test_new_measurement_on_same_day_does_not_replace_legacy_price` | Gleicher Kalendertag verschiedener Modelle wird nicht vermischt. |
 | `test_fetch_only_queries_the_new_model` | Erfolgreicher Abruf verwendet ausschließlich den neuen JSON-Endpunkt. |
+| `test_default_client_enables_http2_and_redirects` | Standard-Client nutzt `httpx.Client(http2=True, follow_redirects=True)`. |
+| `test_http_error_on_json_endpoint_falls_back_to_html` | Netzwerk-/HTTP-Fehler am JSON-Endpunkt wechseln sauber auf den HTML-JSON-LD-Fallback. |
 | `test_rate_limit_waits_before_retrying_the_same_endpoint` | 429-Pause wird eingehalten und derselbe Endpunkt erneut genutzt. |
 | `test_persistent_rate_limit_does_not_request_html_fallback` | Anhaltendes 429 erzeugt keine weitere HTML-Anfrage. |
 | `test_long_rate_limit_is_not_retried_early` | Langes `Retry-After` wird nicht verkürzt. |
@@ -582,7 +588,7 @@ Die Requests in den Unit-Tests sind Mocks beziehungsweise Parser-Fixtures; `slee
 
 | Prüfung | Wann / Ergebnis |
 | --- | --- |
-| 20 Unit- und Integrationstests lokal | Am 14.11.2026 vollständig lokal ausgeführt: 20 Tests in 3.336s erfolgreich (13 Crawler-, 7 Publisher-Tests). |
+| 22 Unit- und Integrationstests lokal | Am 13.12.2026 vollständig in `.venv` ausgeführt: 22 Tests in 3.004s erfolgreich (15 Crawler-, 7 Publisher-Tests). |
 | Vollständige Suite im aktuellen CI | Log des erfolgreichen Crawler-Jobs vom 14.11.2026 gelesen: `Ran 20 tests in 0.905s`, sämtliche Tests `ok`. Der Source-Stand ist zum lokalen Stand unverändert. |
 | Aktueller produktiver Abruf und Speicherung | Im selben GitHub-Job erfolgreich; Online-Messung vom 14.11. und 9 aktive Tage lesend geprüft. Kein neuer Live-Abruf während dieser Aufgabe. |
 | Aktuelle Veröffentlichung | Pages-Lauf vom 14.11. erfolgreich, Log meldet `Reported success!`; keine Warnungen/Fehler im abgefragten Pages-Log. |

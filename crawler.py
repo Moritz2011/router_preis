@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-import requests
+import httpx
 
 
 PRODUCT_NAME = "FRITZ!Box 5630"
@@ -37,6 +37,7 @@ HEADERS = {
         "Chrome/124.0.0.0 Safari/537.36"
     ),
 }
+REQUEST_TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 
 
 class ProductDataError(RuntimeError):
@@ -185,10 +186,10 @@ def parse_product_html(document: str) -> dict[str, Any]:
     raise ProductDataError("Keine passenden strukturierten Produktdaten im HTML gefunden.")
 
 
-def get_shop_response(client: requests.Session, url: str) -> requests.Response:
+def get_shop_response(client: httpx.Client, url: str) -> httpx.Response:
     """Honor HTTP 429 once, waiting at most 60 seconds as requested by the shop."""
     for attempt in range(2):
-        response = client.get(url, headers=HEADERS, timeout=(10, 30))
+        response = client.get(url, headers=HEADERS, timeout=REQUEST_TIMEOUT)
         if response.status_code != 429:
             return response
         retry_after = response.headers.get("Retry-After", "60")
@@ -210,22 +211,20 @@ def get_shop_response(client: requests.Session, url: str) -> requests.Response:
     raise ShopRateLimitError("Der Shop begrenzt Anfragen weiterhin.")
 
 
-def fetch_product(session: requests.Session | None = None) -> dict[str, Any]:
-    """Fetch product JSON, falling back to schema.org data in the HTML page."""
-    client = session or requests.Session()
+def _fetch_product_with_client(client: httpx.Client) -> dict[str, Any]:
     try:
         response = get_shop_response(client, PRODUCT_JSON_URL)
         response.raise_for_status()
         try:
             payload = response.json()
-        except requests.exceptions.JSONDecodeError as exc:
+        except (json.JSONDecodeError, ValueError) as exc:
             raise ProductDataError("Der Shop hat kein gueltiges JSON geliefert.") from exc
         if not isinstance(payload, dict):
             raise ProductDataError("Unerwartetes Format der Produktantwort.")
         return parse_product(payload)
     except ShopRateLimitError:
         raise
-    except (requests.RequestException, ProductDataError) as primary_error:
+    except (httpx.HTTPError, ProductDataError) as primary_error:
         print(
             f"Hinweis: Shopify-JSON nicht nutzbar ({primary_error}); nutze HTML-Fallback.",
             file=sys.stderr,
@@ -234,6 +233,14 @@ def fetch_product(session: requests.Session | None = None) -> dict[str, Any]:
     response = get_shop_response(client, PRODUCT_URL)
     response.raise_for_status()
     return parse_product_html(response.text)
+
+
+def fetch_product(session: httpx.Client | None = None) -> dict[str, Any]:
+    """Fetch product JSON over HTTP/2, falling back to schema.org data in the HTML page."""
+    if session is None:
+        with httpx.Client(http2=True, follow_redirects=True) as client:
+            return _fetch_product_with_client(client)
+    return _fetch_product_with_client(session)
 
 
 def new_history() -> dict[str, Any]:
@@ -568,6 +575,6 @@ def run() -> None:
 if __name__ == "__main__":
     try:
         run()
-    except (requests.RequestException, ProductDataError, OSError, json.JSONDecodeError) as exc:
+    except (httpx.HTTPError, ProductDataError, OSError, json.JSONDecodeError) as exc:
         print(f"FEHLER: {exc}", file=sys.stderr)
         sys.exit(1)

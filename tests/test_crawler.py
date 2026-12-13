@@ -121,6 +121,27 @@ class CrawlerTests(unittest.TestCase):
         self.assertEqual(session.get.call_args.args[0],
                          "https://fritz.com/products/fritz-box-5630-20003150.js")
 
+    def test_default_client_enables_http2_and_redirects(self):
+        client_instance = Mock()
+        client_instance.get.return_value.status_code = 200
+        client_instance.get.return_value.json.return_value = PRODUCT_PAYLOAD
+        context_manager = Mock()
+        context_manager.__enter__ = Mock(return_value=client_instance)
+        context_manager.__exit__ = Mock(return_value=False)
+        with patch("crawler.httpx.Client", return_value=context_manager) as client_cls:
+            result = crawler.fetch_product()
+        client_cls.assert_called_once_with(http2=True, follow_redirects=True)
+        self.assertEqual(result["sku"], "20003150")
+
+    def test_http_error_on_json_endpoint_falls_back_to_html(self):
+        html_response = Mock(status_code=200, text=PRODUCT_HTML)
+        session = Mock()
+        session.get.side_effect = [crawler.httpx.ConnectError("connection reset"), html_response]
+        result = crawler.fetch_product(session)
+        self.assertEqual(result["price"], 169.99)
+        self.assertEqual([call.args[0] for call in session.get.call_args_list],
+                         [crawler.PRODUCT_JSON_URL, crawler.PRODUCT_URL])
+
     def test_rate_limit_waits_before_retrying_the_same_endpoint(self):
         limited = Mock(status_code=429, headers={"Retry-After": "60"})
         success = Mock(status_code=200)
