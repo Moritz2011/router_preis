@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -560,11 +561,20 @@ def save_history(history: dict[str, Any], path: Path = DATA_FILE) -> None:
     )
 
 
-def run() -> None:
+def has_measurement_for_date(history: dict[str, Any], day: str) -> bool:
+    return any(item.get("date") == day for item in history.get("observations", []))
+
+
+def run(skip_if_measured_today: bool = False) -> None:
     now = datetime.now(TIMEZONE)
+    today = now.date().isoformat()
+    history = load_history()
+    if skip_if_measured_today and has_measurement_for_date(history, today):
+        print(f"Messung fuer {today} ist bereits vorhanden; ueberspringe geplanten Abruf.")
+        return
     print(f"FRITZ!-Preisabruf am {now:%d.%m.%Y um %H:%M Uhr}")
     product = fetch_product()
-    history = update_history(load_history(), product, now)
+    history = update_history(history, product, now)
     save_history(history)
     generate_dashboard(history)
     print(f"Aktueller Preis: {format_eur(product['price'])}")
@@ -574,7 +584,9 @@ def run() -> None:
 
 if __name__ == "__main__":
     try:
-        run()
+        run(skip_if_measured_today=os.environ.get("SKIP_IF_MEASURED_TODAY") == "1")
     except (httpx.HTTPError, ProductDataError, OSError, json.JSONDecodeError) as exc:
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::error::FEHLER: {exc}", flush=True)
         print(f"FEHLER: {exc}", file=sys.stderr)
         sys.exit(1)

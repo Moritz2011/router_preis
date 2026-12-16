@@ -198,6 +198,47 @@ class CrawlerTests(unittest.TestCase):
         with self.assertRaises(crawler.ProductDataError):
             crawler.prepare_history(history)
 
+    def test_run_skips_fetch_when_today_already_measured(self):
+        fixed_now = datetime(2026, 12, 16, 18, 15, tzinfo=ZoneInfo("Europe/Berlin"))
+        existing = crawler.new_history()
+        existing["observations"] = [{
+            "date": "2026-12-16",
+            "timestamp": "2026-12-16T08:20:00+01:00",
+            "price": 219.99,
+            "compare_at_price": 249.99,
+            "available": True,
+        }]
+        with patch("crawler.datetime") as dt_mock, \
+             patch("crawler.load_history", return_value=existing), \
+             patch("crawler.fetch_product") as fetch_mock, \
+             patch("crawler.save_history") as save_mock:
+            dt_mock.now.return_value = fixed_now
+            crawler.run(skip_if_measured_today=True)
+        fetch_mock.assert_not_called()
+        save_mock.assert_not_called()
+
+    def test_run_fetches_when_skip_disabled_even_if_today_measured(self):
+        fixed_now = datetime(2026, 12, 16, 18, 15, tzinfo=ZoneInfo("Europe/Berlin"))
+        existing = crawler.new_history()
+        existing["observations"] = [{
+            "date": "2026-12-16",
+            "timestamp": "2026-12-16T08:20:00+01:00",
+            "price": 219.99,
+            "compare_at_price": 249.99,
+            "available": True,
+        }]
+        product = crawler.parse_product(PRODUCT_PAYLOAD)
+        with patch("crawler.datetime") as dt_mock, \
+             patch("crawler.load_history", return_value=existing), \
+             patch("crawler.fetch_product", return_value=product) as fetch_mock, \
+             patch("crawler.save_history") as save_mock, \
+             patch("crawler.generate_dashboard") as dash_mock:
+            dt_mock.now.return_value = fixed_now
+            crawler.run(skip_if_measured_today=False)
+        fetch_mock.assert_called_once()
+        save_mock.assert_called_once()
+        dash_mock.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

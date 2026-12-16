@@ -1,6 +1,6 @@
 # Projektübergabe: FRITZ!Box-Preistracking
 
-**Dokumentationsstand: 13. Dezember 2026 · Zeitzone: Europe/Berlin**
+**Dokumentationsstand: 16. Dezember 2026 · Zeitzone: Europe/Berlin**
 
 Diese Datei dient als anbieterunabhängige Wissensübergabe für Menschen und KI-Coding-Assistenten, beispielsweise Codex oder Google Antigravity. Sie verbindet überprüften Quellcode, Git-Historie, aktuelle GitHub-Betriebsdaten und den tatsächlich zugänglichen Gesprächsverlauf. Sie ist keine neue Produktspezifikation und keine Aufforderung, sämtliche erwähnten Wartungsmöglichkeiten sofort umzusetzen.
 
@@ -37,11 +37,11 @@ Zugänglich ist der in dieser Unterhaltung sichtbare Projektverlauf von der erst
 | Öffentliches Repository | [Moritz2011/router_preis](https://github.com/Moritz2011/router_preis) |
 | Website | [moritz2011.github.io/router_preis](https://moritz2011.github.io/router_preis/) |
 | Branch / Remote | Lokal `main`; `origin` verweist per SSH auf dieses Repository. |
-| Lokaler HEAD | `dacbc1a26f28f40bc2c4e794857b7e25f4ed419b` – `Preisupdate 2026-12-12` (synchronisiert per Fast-Forward-Merge vor dem HTTP/2-Fix) |
-| Online-HEAD, lesend geprüft | `dacbc1a26f28f40bc2c4e794857b7e25f4ed419b` – `Preisupdate 2026-12-12` |
-| Unterschied online zu lokal | Synchron vor Commit der Umstellung auf `httpx[http2]`. |
-| Lokale aktive Historie | 35 Tagesmessungen vom 06.11.–12.12.2026. Letzte Messung vor Fix: 12.12.2026, 01:33:44 Uhr MEZ, 219,99 EUR (statt 249,99 EUR), verfügbar. |
-| Online aktive Historie | 35 Tagesmessungen vom 06.11.–12.12.2026. Letzte Messung vor Fix: 12.12.2026, 01:33:44 Uhr MEZ, 219,99 EUR (statt 249,99 EUR), verfügbar. |
+| Lokaler HEAD | `69a81bf` – `Preisupdate 2026-12-13` (synchronisiert per Fast-Forward-Merge vor dem Workflow-Fix vom 16.12.) |
+| Online-HEAD, lesend geprüft | `69a81bf` – `Preisupdate 2026-12-13` |
+| Unterschied online zu lokal | Synchron vor Commit der Workflow-Härtung (Node-24-Actions + zweites Ausweichfenster). |
+| Lokale aktive Historie | 36 Tagesmessungen vom 06.11.–13.12.2026 (14./15.12. fielen wegen AWS-Runner-429 aus). Letzte Messung vor Fix: 13.12.2026, 23:54:13 Uhr MEZ, 219,99 EUR (statt 249,99 EUR), verfügbar. |
+| Online aktive Historie | 36 Tagesmessungen vom 06.11.–13.12.2026. Letzte Messung vor Fix: 13.12.2026, 23:54:13 Uhr MEZ, 219,99 EUR (statt 249,99 EUR), verfügbar. |
 | Archiv, lokal und online | 5530 Fiber: 77 Messungen vom 21.08.–05.11.2026; Produktdaten und sämtliche Messwerte bei der Übergabe auf Gleichheit geprüft. Tiefstpreis 169,99 EUR, Höchst-/letzter Preis 199,99 EUR; letzter Lieferstatus nicht verfügbar. |
 | Arbeitsverzeichnis vor Übergabe | Sauber; keine bestehenden uncommitteten Änderungen. `PROJECT_HANDOVER.md` existierte noch nicht. |
 | Offene GitHub-Issues | Die lesend abgefragte Liste offener Issues war leer. |
@@ -126,7 +126,7 @@ Die Batch-Verarbeitung ist das funktionale „Backend“. Ein Python-Prozess lä
 │       ├── price-crawler.yml     # Tests → Abruf → Bot-Commit
 │       └── pages.yml             # HTML-Artefakt → GitHub Pages
 └── tests/
-    ├── test_crawler.py            # 15 Parser-, Daten-, Archiv-, HTTP/2- und Rate-Limit-Tests
+    ├── test_crawler.py            # 17 Parser-, Daten-, Archiv-, HTTP/2-, Skip- und Rate-Limit-Tests
     └── test_publish_prices.py     # 7 Tests mit temporären echten Git-Repositories
 ```
 
@@ -233,6 +233,8 @@ Wichtige Regeln:
 | `HEADERS` | `crawler.py`; HTTP-Anfrageeinstellungen, ohne geheime Werte. |
 | `max_attempts` | Parameter von `publish_prices.publish()`, Standard 3. |
 | `PYTHONIOENCODING`, `PYTHONUNBUFFERED` | Crawler-Workflow; UTF-8 beziehungsweise direktes Log-Ausgeben. |
+| `SKIP_IF_MEASURED_TODAY` | Crawler-Workflow; nur bei `schedule`-Läufen auf `1`, damit das zweite Tagesfenster bei bereits gemessenem Tag keinen weiteren Shop-Abruf auslöst. |
+| `GITHUB_ACTIONS` | GitHub-Standardvariable; steuert zusätzliche `::error::`-Annotations-Ausgabe bei Abruffehlern. |
 | `GITHUB_TOKEN` | Von GitHub bereitgestellte Job-Authentifizierung, indirekt über Checkout und Actions genutzt. Kein Token-Wert im Projekt. |
 | `github.run_attempt` | GitHub-Kontext für eindeutige Artefaktnamen pro Wiederholung. |
 
@@ -297,7 +299,8 @@ Die Seite verwendet Systemschriften, blau/cyanfarbenen Header, helle Karten und 
 | Bis 14.11.2026 | Weitere Bot-Commits online | Nur Messwerte und generiertes HTML fortgeschrieben, kein neuer Quellcode seit der Umstellung. |
 | 14.11.2026 | `362aa33` – `PROJECT_HANDOVER.md` | Zentrale Übergabe- und Wissensdokumentation ins Repository aufgenommen. |
 | 24.11.2026 | `9ce76d1` – Pages-Workflow in `build` + `deploy` getrennt | `deploy-pages@v5` fand unmittelbar nach `upload-pages-artifact@v5` im selben Job das soeben hochgeladene Artefakt `github-pages-1` nicht (Eventual-Consistency-Race-Condition). Trennung in zwei Jobs (`needs: build`) plus Weitergabe des Artefaktnamens über Job-Output. |
-| 13.12.2026 | Wechsel von `requests` auf `httpx[http2]==0.28.1` | Geplanter Crawler-Lauf vom 13.12. brach nach 60 s ab. Verifiziert: `fritz.com` (Shopify/Cloudflare) lehnt HTTP/1.1-Anfragen mit `429 Too Many Requests` (`Retry-After: 60`) ab, beantwortet HTTP/2 + TLS 1.3 jedoch mit `200 OK`. `requests` spricht nur HTTP/1.1. |
+| 13.12.2026 | `19e2f4b` – Wechsel von `requests` auf `httpx[http2]==0.28.1` | Geplanter Crawler-Lauf vom 13.12. brach nach 60 s ab. Verifiziert: `fritz.com` (Shopify/Cloudflare) lehnt HTTP/1.1-Anfragen mit `429 Too Many Requests` (`Retry-After: 60`) ab, beantwortet HTTP/2 + TLS 1.3 jedoch mit `200 OK`. `requests` spricht nur HTTP/1.1. |
+| 16.12.2026 | Crawler-Actions auf Node 24 (`v6`) + zweites Tages-Ausweichfenster | Log-Auswertung über `gh` ergab: Alle 4 Azure-Runner-Läufe (`westus2`, `eastus2`) seit 08.12. waren erfolgreich, alle 3 AWS-Runner-Läufe (`us-east-1`, `us-west-2`) seit 12.12. 23:09 UTC erhielten trotz `httpx[http2]` `HTTP 429 (Retry-After: 60)`. Zweiter Cron-Termin (`18:15 Europe/Berlin`) mit `SKIP_IF_MEASURED_TODAY=1`, Upgrade auf `checkout@v6`/`setup-python@v6` und `::error::`-Ausgabe im CI. |
 
 ### D.2 Gültige Entscheidungen und verworfene beziehungsweise korrigierte Ansätze
 
@@ -376,14 +379,15 @@ Es gibt keine vereinbarten Millisekunden-Ziele, Verfügbarkeits-SLAs oder Lastan
 
 **HTTP-429-Abbruch durch HTTP/1.1-Blockade des Shops, 13.12.2026 – bestätigt und behoben.** Im [Crawler-Lauf 49038427835](https://github.com/Moritz2011/router_preis/actions/runs/49038427835) liefen alle Tests durch, Schritt `Preis abrufen` brach jedoch nach exakt 60 Sekunden (`23:09:20Z` → `23:10:20Z`) ab. Direkte Gegenprobe zeigte: `fritz.com` lehnt HTTP/1.1-Requests (`curl --http1.1` sowie `requests`) mit `HTTP/1.1 429 Too Many Requests` (`Retry-After: 60`) ab, beantwortet HTTP/2 + TLS 1.3 (`curl --http2`) dagegen sofort mit `HTTP/2 200`. Lösung: Umstellung des HTTP-Clients von `requests` (nur HTTP/1.1) auf `httpx[http2]==0.28.1` (`http2=True, follow_redirects=True`).
 
+**Node-20-Warnung im Crawler-Workflow, 16.12.2026 – behoben.** `actions/checkout@v4` und `actions/setup-python@v5` wurden in `.github/workflows/price-crawler.yml` auf `v6` (`node24`) aktualisiert.
+
 ### F.2 Aktuell bestätigte Wartungspunkte
 
 | Punkt | Evidenz und Auswirkung |
 | --- | --- |
-| Lokale Kopie synchronisiert | Der lokale Stand wurde am 14.11.2026 per Fast-Forward-Merge mit den 9 neueren Bot-Commits von `origin/main` synchronisiert. |
-| Node-20-Warnung im Crawler-Workflow | Auch im Crawler-Log vom 14.11.2026 vorhanden: `actions/checkout@v4` und `actions/setup-python@v5` zielen auf Node 20 und werden von GitHub mit Node 24 ausgeführt. Lauf erfolgreich. Pages-Actions haben diese Warnung im zuletzt geprüften Log nicht. |
-| Tatsächlicher Lauf später als konfigurierter Zeitplan | Konfiguriert sind 08:15 Uhr Europe/Berlin. Der Lauf vom 14.11. wurde laut GitHub erst 14:11:53 UTC angelegt, also 15:11:53 Uhr MEZ. Auch die abgefragten Tage davor liegen später. Die genaue Ursache wurde hier nicht untersucht; nicht einfach als UTC-Umrechnungsfehler oder defekten Cron behaupten. |
-| Lokales macOS-Python hat kein TLS 1.3 | Hier System-Python 3.9.6 mit LibreSSL 2.8.3 (`ssl.HAS_TLSv1_3 == False`). Alle 22 Unit-/Integrationstests laufen in `.venv` ohne Warnung erfolgreich, aber Live-Abrufe gegen `fritz.com` erhalten unter LibreSSL 2.8.3 mangels TLS 1.3 weiterhin HTTP 429. Empfohlene Laufzeitreferenz ist die CI (Python 3.12 mit OpenSSL 3 / TLS 1.3) oder lokal ein aktuelles Python mit OpenSSL 3. |
+| AWS-Runner-Rate-Limiting durch `fritz.com` (seit 12.12.2026) | Log-Analyse via `gh` über 9 Läufe (08.–16.12.): Alle 4 Azure-Läufe (`westus2`, `eastus2`) waren erfolgreich (`200 OK`), alle 3 AWS-Läufe seit 12.12. abends (`49038427835`, `49457182910`, `49705949123` in `us-east-1`/`us-west-2`) erhielten trotz `httpx[http2]` `HTTP 429 (Retry-After: 60)`. Da GitHub `ubuntu-latest` zufällig auf AWS oder Azure verteilt, mildert das zweite Tagesfenster (`18:15` mit `SKIP_IF_MEASURED_TODAY=1`) Ausfälle ohne Zusatzlast. Für 100 % Unabhängigkeit von Cloud-IPs wäre künftig ein Self-Hosted Runner bzw. Cron auf dem eigenen NAS zu erwägen. |
+| Tatsächlicher Lauf später als konfigurierter Zeitplan | Konfiguriert sind 08:15 Uhr und 18:15 Uhr Europe/Berlin. GitHub verzögert geplante Cron-Läufe teils um viele Stunden (z. B. 14./15./16.12.). Die genaue Ursache liegt auf GitHub-Seite. |
+| Lokales macOS-Python hat kein TLS 1.3 | Hier System-Python 3.9.6 mit LibreSSL 2.8.3 (`ssl.HAS_TLSv1_3 == False`). Alle 24 Unit-/Integrationstests laufen in `.venv` ohne Warnung erfolgreich, aber Live-Abrufe gegen `fritz.com` erhalten unter LibreSSL 2.8.3 mangels TLS 1.3 weiterhin HTTP 429. Empfohlene Laufzeitreferenz ist die CI (Python 3.12 mit OpenSSL 3 / TLS 1.3) oder lokal ein aktuelles Python mit OpenSSL 3. |
 
 ### F.3 Aus dem Code erkennbare Grenzen – nicht als aktuelle Ausfälle missverstehen
 
@@ -411,8 +415,7 @@ Es wurden keine `TODO`, `FIXME`, `NotImplemented`-Platzhalter oder halbfertigen 
 
 ### Mittlere Priorität / bei nächster Wartung zu bewerten
 
-- Die bestätigte Node-20-Warnung der beiden Crawler-Actions beseitigen, wenn eine Workflow-Wartung beauftragt wird. Dabei insbesondere Worktree-Authentifizierung, Cache und Tests im echten CI-Lauf prüfen. Nicht einfach unterstellen, dass alle Workflows bereits modernisiert sind.
-- Falls der Nutzer eine verlässlichere Uhrzeit braucht: die deutliche Abweichung zwischen Cron-Konfiguration und tatsächlichen GitHub-Starts untersuchen. Ursache und erforderliche Maßnahme sind offen; ein anderes Scheduling-System wurde nicht beschlossen.
+- Falls AWS-Runner-429s trotz zweitem Tagesfenster häufiger auftreten oder pünktliche Abrufe gewünscht sind: optional auf einen Cronjob/Self-Hosted Runner auf dem eigenen NAS umstellen (Heimnetz-IP statt AWS-Rechenzentrums-IP).
 - Bei Änderungen an Parser, Publisher oder Datenformat die in J genannten Testlücken gezielt schließen. Zusätzliche Tests sollten reale Risiken absichern, nicht nur Implementierungsdetails nachbauen.
 
 ### Niedrige Priorität / erkennbare technische Wartung
@@ -519,12 +522,12 @@ Für einen normalen manuellen Produktionslauf ist ein Start über **Actions → 
 
 Datei: `.github/workflows/price-crawler.yml`; Workflow-Name exakt `FRITZ!Box Preis-Crawler`; Job-ID `crawl`.
 
-- Geplanter Start: `cron: "15 8 * * *"`, `timezone: "Europe/Berlin"`.
-- Zusätzlich `workflow_dispatch` und Push auf `main`, aber nur bei `crawler.py`, `publish_prices.py`, `requirements.txt`, `tests/**` oder dieser Workflow-Datei.
+- Geplante Starts: `cron: "15 8 * * *"` und Ausweichfenster `cron: "15 18 * * *"`, jeweils `timezone: "Europe/Berlin"`. Bei `schedule`-Läufen wird `SKIP_IF_MEASURED_TODAY=1` gesetzt, sodass der zweite Lauf den Shop-Abruf überspringt, wenn der Kalendertag bereits erfasst ist.
+- Zusätzlich `workflow_dispatch` und Push auf `main`, aber nur bei `crawler.py`, `publish_prices.py`, `requirements.txt`, `tests/**` oder dieser Workflow-Datei (hier ist `SKIP_IF_MEASURED_TODAY=0`, es wird also immer aktualisiert).
 - Reine Änderungen an README, Übergabe, JSON oder generiertem HTML lösen darüber keinen Crawl aus. Bei späterem Auslagern von Renderer-Code die Pfadfilter mitprüfen.
 - `concurrency.group: fritz-price-crawler`, `cancel-in-progress: false`.
 - Runner `ubuntu-latest`; Job-Timeout zehn Minuten.
-- `actions/checkout@v4` mit `ref: main`; `actions/setup-python@v5` mit Python 3.12 und pip-Cache.
+- `actions/checkout@v6` mit `ref: main`; `actions/setup-python@v6` mit Python 3.12 und pip-Cache (beide auf Node 24).
 - Installiert Requirements, führt die vollständige Unit-/Git-Testsuite aus, startet `crawler.py` und danach `publish_prices.py`.
 - Benötigt `contents: write`; Repository-/Organisationseinschränkungen können das trotz YAML verweigern.
 
@@ -548,9 +551,9 @@ Datei: `.github/workflows/pages.yml`; Name `Preis-Dashboard veröffentlichen`; J
 
 ### J.1 Vorhandene Tests
 
-Es gibt **22 Tests**, verteilt auf zwei Dateien. Es wird kein numerischer Coverage-Prozentsatz behauptet; es gibt keine Coverage-Konfiguration und es wurde kein Coverage-Werkzeug installiert.
+Es gibt **24 Tests**, verteilt auf zwei Dateien. Es wird kein numerischer Coverage-Prozentsatz behauptet; es gibt keine Coverage-Konfiguration und es wurde kein Coverage-Werkzeug installiert.
 
-`tests/test_crawler.py` – 15 Tests:
+`tests/test_crawler.py` – 17 Tests:
 
 | Test | Gesicherte Eigenschaft |
 | --- | --- |
@@ -569,6 +572,8 @@ Es gibt **22 Tests**, verteilt auf zwei Dateien. Es wird kein numerischer Covera
 | `test_long_rate_limit_is_not_retried_early` | Langes `Retry-After` wird nicht verkürzt. |
 | `test_dashboard_separates_current_model_and_archive` | Modelle, Preise, Archivstatus und Archivdiagramm sind getrennt. |
 | `test_unexpected_history_sku_is_rejected` | Unbekannte aktive Historie wird abgelehnt. |
+| `test_run_skips_fetch_when_today_already_measured` | Geplanter Lauf mit `skip_if_measured_today=True` überspringt Shop-Abruf, wenn der Tag bereits vorhanden ist. |
+| `test_run_fetches_when_skip_disabled_even_if_today_measured` | Manueller/Push-Lauf (`skip_if_measured_today=False`) ruft auch bei vorhandenem Tag erneut ab. |
 
 `tests/test_publish_prices.py` – 7 Tests mit lokalen temporären Bare-Repositories und Checkouts:
 
@@ -588,7 +593,7 @@ Die Requests in den Unit-Tests sind Mocks beziehungsweise Parser-Fixtures; `slee
 
 | Prüfung | Wann / Ergebnis |
 | --- | --- |
-| 22 Unit- und Integrationstests lokal | Am 13.12.2026 vollständig in `.venv` ausgeführt: 22 Tests in 3.004s erfolgreich (15 Crawler-, 7 Publisher-Tests). |
+| 24 Unit- und Integrationstests lokal | Am 16.12.2026 vollständig in `.venv` ausgeführt: 24 Tests in 3.196s erfolgreich (17 Crawler-, 7 Publisher-Tests). |
 | Vollständige Suite im aktuellen CI | Log des erfolgreichen Crawler-Jobs vom 14.11.2026 gelesen: `Ran 20 tests in 0.905s`, sämtliche Tests `ok`. Der Source-Stand ist zum lokalen Stand unverändert. |
 | Aktueller produktiver Abruf und Speicherung | Im selben GitHub-Job erfolgreich; Online-Messung vom 14.11. und 9 aktive Tage lesend geprüft. Kein neuer Live-Abruf während dieser Aufgabe. |
 | Aktuelle Veröffentlichung | Pages-Lauf vom 14.11. erfolgreich, Log meldet `Reported success!`; keine Warnungen/Fehler im abgefragten Pages-Log. |

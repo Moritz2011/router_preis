@@ -14,8 +14,12 @@ on:
       - ".github/workflows/price-crawler.yml"
 
   schedule:
-    # Täglich um 08:15 Uhr deutscher Zeit, inklusive Sommer-/Winterzeit.
+    # Täglich um 08:15 Uhr sowie ein zweites Ausweichfenster um 18:15 Uhr
+    # deutscher Zeit (inklusive Sommer-/Winterzeit). Ist der Tag bereits
+    # erfasst, überspringt der zweite geplante Lauf den Shop-Abruf.
     - cron: "15 8 * * *"
+      timezone: "Europe/Berlin"
+    - cron: "15 18 * * *"
       timezone: "Europe/Berlin"
   workflow_dispatch:
 
@@ -33,13 +37,13 @@ jobs:
 
     steps:
       - name: Repository auschecken
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           # Ein erneut gestarteter Lauf darf nicht den alten Ereignis-Commit nutzen.
           ref: main
 
       - name: Python einrichten
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -54,6 +58,7 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
           PYTHONUNBUFFERED: "1"
+          SKIP_IF_MEASURED_TODAY: ${{ github.event_name == 'schedule' && '1' || '0' }}
         run: python crawler.py
 
       - name: Ergebnis speichern
